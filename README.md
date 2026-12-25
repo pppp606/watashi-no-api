@@ -1,0 +1,39 @@
+# 私のAPI
+
+「私の〇〇」シリーズの LLM の API キーと使用額を、1か所で管理する iPhone アプリ。利用者は作った本人だけ。
+
+- **キー**：Anthropic・OpenAI・Gemini の API キーを保存・表示・削除し、接続テストをする。キーはシリーズ共有のキーチェーン（アクセスグループ `X533C52QFM.watashi.shared`、この端末だけ・`AfterFirstUnlockThisDeviceOnly`）に置き、シリーズの各アプリが読む。
+- **使用額**：各アプリが LLM を呼ぶたびに、トークン数をシリーズ共有の App Group（`group.local.watashi.shared`）の `usage/<アプリ名>.jsonl` に1行ずつ書く。私のAPI はそれに単価を掛け、今月の合計・アプリ別・モデル別・月ごとを出す。各社の請求額ではなく、記録したトークン数からの見積もり。
+- **上限**：月の上限（円）を決めると、各アプリは上限に達した月は LLM を呼ばず、端末内の処理だけで動く。
+- **単価**：100万トークンあたりのドル（入力・出力・キャッシュの読み出し・書き込み）と為替。初期値は各社の公開価格（2026-12-25 に確認）。モデルIDの頭の文字列で引き、いちばん長く一致したものを使う。
+
+## シリーズの各アプリがすること
+
+`Packages/APIKit/Sources/SeriesShared/SeriesShared.swift` が正本。各アプリに同じ内容で写す。
+
+1. entitlements に `keychain-access-groups: $(AppIdentifierPrefix)watashi.shared` と `com.apple.security.application-groups: group.local.watashi.shared` を足す。
+2. キーは `SeriesKeychain().read(SeriesShared.keyAccount("anthropic"))` で読む。キーの入力欄はアプリに置かない。
+3. LLM を呼んだら `SeriesUsageLog.append(SeriesUsage(...))` で記録する。`app` はアプリの表示名。
+4. 呼ぶ前に `SeriesBudget.isOver()` を見て、上限に達していれば呼ばない。
+
+## 構成
+
+```
+App/                      画面（1画面と、キー・上限・単価の編集）
+Packages/APIKit/
+  Sources/SeriesShared/   シリーズで共有するもの（正本）
+  Sources/APICore/        集計と接続テスト
+  Sources/WatashiUI/      シリーズ共通の UI（私のランから複製）
+  Tests/APICoreTests/     単価・集計・記録・上限のテスト
+design/make-icon.swift    アイコンの書き出し（鍵穴の一筆書き）
+project.yml               XcodeGen の定義
+```
+
+## 出典
+
+- 単価：Anthropic（https://platform.claude.com/docs/en/about-claude/pricing）・OpenAI（https://developers.openai.com/api/docs/pricing）・Gemini（https://aistudio.google.com/docs/pricing）の公開価格。Gemini 3.8 / 3.6 Flash は 2027-01-01 からの単価
+
+## 実装の状況
+
+- 実装済み：キーの保存・表示・削除・接続テスト、使用額の集計、月の上限、単価と為替の編集、ユニットテスト
+- 未確認：実機でのシリーズ間の共有（私のランとの間で確認する）

@@ -1,0 +1,51 @@
+name: WatashiNoAPI
+options:
+  bundleIdPrefix: local.watashi
+  deploymentTarget:
+    iOS: "18.0"
+  developmentLanguage: ja
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: X533C52QFM
+    CODE_SIGN_STYLE: Automatic
+packages:
+  APIKit:
+    path: Packages/APIKit
+targets:
+  WatashiNoAPI:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    dependencies:
+      - package: APIKit
+        product: SeriesShared
+      - package: APIKit
+        product: APICore
+      - package: APIKit
+        product: WatashiUI
+    entitlements:
+      path: App/WatashiNoAPI.entitlements
+      properties:
+        keychain-access-groups: [$(AppIdentifierPrefix)local.watashi.api, $(AppIdentifierPrefix)watashi.shared]
+        com.apple.security.application-groups: [group.local.watashi.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.watashi.api
+        PRODUCT_NAME: 私のAPI
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: 私のAPI
+        CFBundleDevelopmentRegion: ja
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIUserInterfaceStyle: Light

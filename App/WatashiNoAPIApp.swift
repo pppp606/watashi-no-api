@@ -1,0 +1,19 @@
+import SwiftUI
+import WatashiUI
+
+@main
+struct WatashiNoAPIApp: App {
+    @State private var model = APIModel()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some Scene {
+        WindowGroup {
+            HomeView(model: model)
+                .preferredColorScheme(.light)
+                .background(WColor.paper)
+                .foregroundStyle(WColor.ink)
+                // ほかのアプリで使った分を、開くたびに読み直す
+                .onChange(of: phase, initial: true) { _, p in if p == .active { model.reload() } }
+        }
+    }
+}
