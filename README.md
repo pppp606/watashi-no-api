@@ -9,7 +9,7 @@
 
 ## シリーズの各アプリがすること
 
-`Packages/APIKit/Sources/SeriesShared/SeriesShared.swift` が正本。各アプリに同じ内容で写す。
+決まりは watashi-no-kihon の `Sources/SeriesShared/SeriesShared.swift`（Swift パッケージ `SeriesShared`）にあり、各アプリはそれを参照する。
 
 1. entitlements に `keychain-access-groups: $(AppIdentifierPrefix)watashi.shared` と `com.apple.security.application-groups: group.local.watashi.shared` を足す。
 2. キーは `SeriesKeychain().read(SeriesShared.keyAccount("anthropic"))` で読む。キーの入力欄はアプリに置かない。
@@ -20,10 +20,8 @@
 
 ```
 App/                      画面（1画面と、キー・上限・単価の編集）
-Packages/APIKit/
-  Sources/SeriesShared/   シリーズで共有するもの（正本）
+Packages/APIKit/          （SeriesShared・WatashiUI は ../watashi-no-kihon のパッケージを参照）
   Sources/APICore/        集計と接続テスト
-  Sources/WatashiUI/      シリーズ共通の UI（私のランから複製）
   Tests/APICoreTests/     単価・集計・記録・上限のテスト
 design/make-icon.swift    アイコンの書き出し（鍵穴の一筆書き）
 project.yml               XcodeGen の定義

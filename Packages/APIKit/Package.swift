@@ -6,17 +6,15 @@ let package = Package(
     defaultLocalization: "ja",
     platforms: [.iOS(.v18), .macOS(.v15)],
     products: [
-        .library(name: "SeriesShared", targets: ["SeriesShared"]),
         .library(name: "APICore", targets: ["APICore"]),
-        .library(name: "WatashiUI", targets: ["WatashiUI"]),
+    ],
+    dependencies: [
+        // シリーズ共有のコード（隣に置いた watashi-no-kihon）
+        .package(path: "../../../watashi-no-kihon"),
     ],
     targets: [
-        /// シリーズで共有するもの（キー、利用の記録、単価、上限）。各アプリに同じファイルを写す
-        .target(name: "SeriesShared"),
         /// 集計と接続テスト。UI に依存しない
-        .target(name: "APICore", dependencies: ["SeriesShared"]),
-        /// 「私の〇〇」シリーズ共通のデザイントークンと汎用コンポーネント（「私のラン」から複製）
-        .target(name: "WatashiUI"),
-        .testTarget(name: "APICoreTests", dependencies: ["APICore", "SeriesShared"]),
+        .target(name: "APICore", dependencies: [.product(name: "SeriesShared", package: "watashi-no-kihon")]),
+        .testTarget(name: "APICoreTests", dependencies: ["APICore", .product(name: "SeriesShared", package: "watashi-no-kihon")]),
     ]
 )

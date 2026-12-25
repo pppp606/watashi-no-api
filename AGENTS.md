@@ -4,7 +4,7 @@
 
 シリーズ共通のドキュメントは別のリポジトリ watashi-no-kihon（~/Dev に並べて置く）にある。作業の前に `../watashi-no-kihon/series-instructions.md`（シリーズ開発時の指示まとめ）と `../watashi-no-kihon/watashi-ui.md`（シリーズ共通のデザイン仕様）を読む。series-instructions.md の指示はすべて適用する。
 
-- 共有の決まりの正本は `Packages/APIKit/Sources/SeriesShared/SeriesShared.swift`。変えたら、各アプリの写し（私のラン `Packages/RunKit/Sources/RunServices/Series/`、私の山 `Packages/WatashiCore/Sources/WatashiServices/Series/`）も同じ内容にする。
+- シリーズ共有のコードは watashi-no-kihon の Swift パッケージ（`SeriesShared`・`WatashiUI`）。~/Dev に並べて置き、フォルダの場所（`../watashi-no-kihon`）で参照する。共有の決まり（SeriesShared）を変えたら、私のラン・私の山もビルドとテストを通す。
 
 ## 本人が出した指示（私のAPI）
 
