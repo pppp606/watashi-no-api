@@ -53,34 +53,43 @@ struct KeyEditor: View {
     /// 表示に切り替えたとき、入力が空なら保存済みのキーを出す
     private func reveal() {
         show.toggle()
+        SeriesLog.tap("key.reveal", ["show": .bool(show)])
         if show, input.isEmpty, let k = model.key(provider) { input = k }
     }
 
     private func save() {
         do {
             try model.saveKey(provider, input)
+            SeriesLog.tap("key.save", ["provider": .tag(provider.rawValue)])
             message = "保存しました"
             input = ""
             show = false
-        } catch { message = error.localizedDescription }
+        } catch { SeriesLog.error("key.save", error); message = error.localizedDescription }
     }
 
     private func delete() {
         do {
             try model.deleteKey(provider)
+            SeriesLog.tap("key.delete", ["provider": .tag(provider.rawValue)])
             input = ""
             message = "削除しました"
-        } catch { message = error.localizedDescription }
+        } catch { SeriesLog.error("key.delete", error); message = error.localizedDescription }
     }
 
     private func test() async {
         testing = true
         defer { testing = false }
         let key = input.isEmpty ? (model.key(provider) ?? "") : input.trimmingCharacters(in: .whitespacesAndNewlines)
+        SeriesLog.tap("key.test", ["provider": .tag(provider.rawValue)])
+        let started = Date()
         do {
             let n = try await KeyCheck.modelCount(provider, key: key)
+            SeriesLog.event("key.test", ["provider": .tag(provider.rawValue), "result": "ok", "models": .int(n), "sec": .num(Date().timeIntervalSince(started))])
             message = "OK（\(n)モデル）"
-        } catch { message = error.localizedDescription }
+        } catch {
+            SeriesLog.event("key.test", ["provider": .tag(provider.rawValue), "result": .tag(of: SeriesLog.kind(of: error)), "sec": .num(Date().timeIntervalSince(started))])
+            message = error.localizedDescription
+        }
     }
 }
 
@@ -109,6 +118,7 @@ struct LimitEditor: View {
     }
 
     private func save() {
+        SeriesLog.tap("limit.save", ["hasLimit": .bool(Double(limit.trimmingCharacters(in: .whitespaces)).map { $0 > 0 } ?? false)])
         model.update {
             $0.monthlyLimitYen = Double(limit.trimmingCharacters(in: .whitespaces)).flatMap { $0 > 0 ? $0 : nil }
             if let r = Double(rate), r > 0 { $0.yenPerUSD = r }
@@ -162,6 +172,7 @@ struct PriceEditor: View {
     private func save() {
         guard let i = Double(input), let r = Double(read), let w = Double(write), let o = Double(output) else { return }
         let n = name.trimmingCharacters(in: .whitespaces)
+        SeriesLog.tap("price.save", ["new": .bool(key == nil)])
         model.update {
             if let key, key != n { $0.prices[key] = nil }
             $0.prices[n] = SeriesPrice(input: i, cacheRead: r, cacheWrite: w, output: o)

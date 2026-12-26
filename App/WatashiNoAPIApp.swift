@@ -1,3 +1,4 @@
+import SeriesShared
 import SwiftUI
 import WatashiUI
 
@@ -6,6 +7,8 @@ struct WatashiNoAPIApp: App {
     @State private var model = APIModel()
     @Environment(\.scenePhase) private var phase
 
+    init() { SeriesLog.start() }
+
     var body: some Scene {
         WindowGroup {
             HomeView(model: model)
@@ -13,7 +16,11 @@ struct WatashiNoAPIApp: App {
                 .background(WColor.paper)
                 .foregroundStyle(WColor.ink)
                 // ほかのアプリで使った分を、開くたびに読み直す
-                .onChange(of: phase, initial: true) { _, p in if p == .active { model.reload() } }
+                .onChange(of: phase, initial: true) { _, p in
+                    if p == .active { model.reload() }
+                    if p == .active { SeriesLog.phase(active: true) } else if p == .background { SeriesLog.phase(active: false) }
+                }
+                .onAppear { SeriesLog.screen("home") }
         }
     }
 }

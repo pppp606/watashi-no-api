@@ -42,7 +42,7 @@ final class APIModel {
     func update(_ change: (inout SeriesSettings) -> Void) {
         var s = settings
         change(&s)
-        try? s.save()
+        do { try s.save() } catch { SeriesLog.error("settings.save", error) }
         settings = s
     }
 }

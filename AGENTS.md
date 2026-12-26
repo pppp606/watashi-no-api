@@ -4,6 +4,7 @@
 
 シリーズ共通のドキュメントは別のリポジトリ watashi-no-kihon（~/Dev に並べて置く）にある。作業の前に `../watashi-no-kihon/series-instructions.md`（シリーズ開発時の指示まとめ）と `../watashi-no-kihon/watashi-ui.md`（シリーズ共通のデザイン仕様）を読む。series-instructions.md の指示はすべて適用する。
 
+- 利用状況のログを `SeriesLog`（SeriesShared）で書く。場所はアプリ自身の Library/Logs/series（1日1ファイルの JSONL、30日で消す）。書くのは起動・前面/背面・画面・操作・エラーの種類・接続テストの結果（プロバイダー・成否・モデル数・秒）だけで、文字列はコード中の固定の英語の語に限る。API キー・モデルID の入力・エラーの本文は書かない（リポジトリは公開）。
 - シリーズ共有のコードは watashi-no-kihon の Swift パッケージ（`SeriesShared`・`WatashiUI`）。~/Dev に並べて置き、フォルダの場所（`../watashi-no-kihon`）で参照する。共有の決まり（SeriesShared）を変えたら、私のラン・私の山もビルドとテストを通す。
 
 ## 本人が出した指示（私のAPI）

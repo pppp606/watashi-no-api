@@ -46,10 +46,13 @@ struct HomeView: View {
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
         .background(WColor.paper)
-        .refreshable { model.reload() }
+        .refreshable { SeriesLog.tap("refresh"); model.reload() }
         .sheet(item: $editingKey) { KeyEditor(model: model, provider: $0) }
         .sheet(isPresented: $editingLimit) { LimitEditor(model: model) }
         .sheet(item: $editingPrice) { PriceEditor(model: model, key: $0.isNew ? nil : $0.id) }
+        .onChange(of: editingKey) { _, p in SeriesLog.screen(p.map { "key.\($0.rawValue)" } ?? "home") }
+        .onChange(of: editingLimit) { _, v in SeriesLog.screen(v ? "limit" : "home") }
+        .onChange(of: editingPrice?.id) { _, v in SeriesLog.screen(v == nil ? "home" : (editingPrice?.isNew == true ? "price.new" : "price")) }
     }
 
     private var summary: some View {
@@ -82,6 +85,7 @@ struct HomeView: View {
     @ViewBuilder private var prices: some View {
         Button {
             withAnimation(.easeInOut(duration: 0.15)) { pricesOpen.toggle() }
+            SeriesLog.tap("prices.toggle", ["open": .bool(pricesOpen)])
         } label: {
             HStack(spacing: WSpace.s) {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
@@ -105,7 +109,7 @@ struct HomeView: View {
                     editingPrice = PriceTarget(id: k, isNew: false)
                 }
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                    Button(role: .destructive) { model.update { $0.prices[k] = nil } } label: { Image(systemName: "trash") }
+                    Button(role: .destructive) { SeriesLog.tap("price.delete"); model.update { $0.prices[k] = nil } } label: { Image(systemName: "trash") }
                         .accessibilityLabel("削除")
                 }
             }
