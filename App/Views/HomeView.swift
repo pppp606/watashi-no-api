@@ -3,37 +3,60 @@ import SeriesShared
 import SwiftUI
 import WatashiUI
 
-/// 1画面：今月の使用額（アプリ別・モデル別）、月ごと、キー、上限、単価、出典
+/// 1画面を「LLM」（使用額、キー、上限、単価）と「連携」（外部サービス。今は Gmail だけ）に分ける。内訳と単価は折りたたむ
 struct HomeView: View {
     let model: APIModel
     @State private var editingKey: KeyCheck.Provider?
     @State private var editingLimit = false
     @State private var editingPrice: PriceTarget?
+    @AppStorage("home.usageOpen") private var usageOpen = false
     @AppStorage("home.pricesOpen") private var pricesOpen = false
+
+    @Environment(\.openURL) private var openURL
+    private static let checked: DateFormatter = { let f = DateFormatter(); f.locale = Locale(identifier: "ja_JP"); f.dateFormat = "M/d H:mm"; return f }()
+    private static func label(_ s: SeriesLink.State?) -> String {
+        switch s { case .connected: "接続済み"; case .needsAuth: "要接続"; case .disconnected, nil: "未接続" }
+    }
 
     struct PriceTarget: Identifiable { let id: String; let isNew: Bool }
 
     var body: some View {
         List {
-            summary.padding(.top, WSpace.xl).homeRow()
+            category("LLM").padding(.top, WSpace.l).homeRow()
+            summary.padding(.top, WSpace.m).padding(.bottom, WSpace.s).homeRow()
             if model.containerMissing { WNotice("App Group なし", symbol: "exclamationmark.triangle").padding(.bottom, WSpace.m).homeRow() }
             if let limit = model.settings.monthlyLimitYen, model.spentYen >= limit {
                 WNotice("今月の上限に達しています", symbol: "exclamationmark.triangle").padding(.bottom, WSpace.m).homeRow()
             }
-            lines("アプリ", CostSummary.byApp(model.thisMonth, model.settings))
-            lines("モデル", CostSummary.byModel(model.thisMonth, model.settings))
-            months
+            if !model.usage.isEmpty {
+                disclosure("使用額の内訳", open: $usageOpen, log: "usage.toggle")
+                if usageOpen {
+                    lines("アプリ", CostSummary.byApp(model.thisMonth, model.settings))
+                    lines("モデル", CostSummary.byModel(model.thisMonth, model.settings))
+                    months
+                }
+            }
 
             eyebrow("キー")
             ForEach(KeyCheck.Provider.allCases) { p in
                 row(p.label, model.hasKey[p] == true ? "保存済み" : "なし", last: p == KeyCheck.Provider.allCases.last) { editingKey = p }
             }
 
-            eyebrow("上限")
-            row("月の上限", model.settings.monthlyLimitYen.map { "\(Yen.text($0))円" } ?? "なし") { editingLimit = true }
-            row("1ドル", "\(Yen.text(model.settings.yenPerUSD))円", last: true) { editingLimit = true }
-
+            eyebrow("設定")
+            row("月の上限", model.settings.monthlyLimitYen.map { "\(Yen.text($0))円" } ?? "なし", detail: "1ドル \(Yen.text(model.settings.yenPerUSD))円") { editingLimit = true }
             prices
+
+            // LLM と関係のないものは、太い線で区切って別のまとまりにする
+            Rectangle().fill(WColor.ink).frame(height: 1).padding(.top, WSpace.xl).homeRow()
+            category("連携").padding(.top, WSpace.xl).padding(.bottom, WSpace.xs).homeRow()
+            ForEach(SeriesLink.clients) { c in
+                let l = model.links[c.app]
+                row(c.app, Self.label(l?.state), detail: ([c.service] + (l?.checkedAt.map { [Self.checked.string(from: $0)] } ?? [])).joined(separator: "・"),
+                    last: c.id == SeriesLink.clients.last?.id) {
+                    SeriesLog.tap("link.open")
+                    openURL(c.open)
+                }
+            }
 
             VStack(alignment: .leading, spacing: 4) {
                 WEyebrow("出典")
@@ -83,24 +106,7 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var prices: some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.15)) { pricesOpen.toggle() }
-            SeriesLog.tap("prices.toggle", ["open": .bool(pricesOpen)])
-        } label: {
-            HStack(spacing: WSpace.s) {
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
-                    .rotationEffect(.degrees(pricesOpen ? 90 : 0)).foregroundStyle(WColor.secondary).frame(width: 14)
-                Text("単価").font(WFont.label).foregroundStyle(WColor.secondary)
-                if !pricesOpen { Text("\(model.settings.prices.count)件").font(WFont.caption) }
-                Spacer(minLength: 0)
-            }
-            .frame(minHeight: WSpace.tap)
-            .padding(.top, WSpace.l)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityValue(pricesOpen ? "開いている" : "閉じている")
-        .homeRow()
+        disclosure("単価", summary: "\(model.settings.prices.count)件", open: $pricesOpen, log: "prices.toggle")
         if pricesOpen {
             let keys = model.settings.prices.keys.sorted()
             ForEach(keys, id: \.self) { k in
@@ -122,6 +128,31 @@ struct HomeView: View {
             .accessibilityLabel("単価を追加")
             .homeRow()
         }
+    }
+
+    /// 大きなまとまりの見出し
+    private func category(_ t: String) -> some View {
+        Text(t).font(WFont.item).accessibilityAddTraits(.isHeader)
+    }
+
+    private func disclosure(_ title: String, summary: String? = nil, open: Binding<Bool>, log: String) -> some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) { open.wrappedValue.toggle() }
+            SeriesLog.tap(log, ["open": .bool(open.wrappedValue)])
+        } label: {
+            HStack(spacing: WSpace.s) {
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    .rotationEffect(.degrees(open.wrappedValue ? 90 : 0)).foregroundStyle(WColor.secondary).frame(width: 14)
+                Text(title).font(WFont.label).foregroundStyle(WColor.secondary)
+                if let summary, !open.wrappedValue { Text(summary).font(WFont.caption) }
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: WSpace.tap)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open.wrappedValue ? "開いている" : "閉じている")
+        .homeRow()
     }
 
     private func eyebrow(_ t: String) -> some View {

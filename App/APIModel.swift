@@ -9,6 +9,8 @@ final class APIModel {
     private(set) var settings = SeriesSettings()
     private(set) var usage: [SeriesUsage] = []
     private(set) var hasKey: [KeyCheck.Provider: Bool] = [:]
+    /// アプリごとの外部サービスとの連携の状態（各アプリが書く）
+    private(set) var links: [String: SeriesLink] = [:]
     /// App Group が使えない（署名の設定がない）とき
     private(set) var containerMissing = false
     let keychain = SeriesKeychain()
@@ -22,6 +24,7 @@ final class APIModel {
         containerMissing = SeriesShared.container == nil
         settings = SeriesSettings.load()
         usage = SeriesUsageLog.load()
+        links = Dictionary(uniqueKeysWithValues: SeriesLink.clients.compactMap { c in SeriesLink.load(c.app).map { (c.app, $0) } })
         for p in KeyCheck.Provider.allCases {
             hasKey[p] = ((try? keychain.read(SeriesShared.keyAccount(p.account))) ?? nil)?.isEmpty == false
         }
