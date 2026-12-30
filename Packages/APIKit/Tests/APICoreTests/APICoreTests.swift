@@ -62,6 +62,28 @@ import Testing
         #expect(CostSummary.modelName("claude-x-20260101") == "claude-x")
     }
 
+    @Test func keyRenewal() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        func d(_ m: Int, _ day: Int, _ h: Int) -> Date { cal.date(from: DateComponents(year: m == 12 ? 2026 : 2027, month: m, day: day, hour: h))! }
+        let saved = d(12, 29, 23)
+        #expect(KeyRenewal.remainingDays(savedAt: saved, now: saved, calendar: cal) == 30)
+        #expect(!KeyRenewal.isDue(savedAt: saved, now: d(1, 22, 23), calendar: cal))
+        #expect(KeyRenewal.isDue(savedAt: saved, now: d(1, 23, 0), calendar: cal))
+        #expect(KeyRenewal.noticeDate(savedAt: saved, calendar: cal) == d(1, 23, 9))
+        #expect(KeyRenewal.label(remaining: KeyRenewal.remainingDays(savedAt: saved, now: d(1, 23, 9), calendar: cal)) == "残り5日")
+        #expect(KeyRenewal.label(remaining: 0) == "今日まで" && KeyRenewal.label(remaining: -1) == "30日を過ぎています")
+        #expect(KeyCheck.Provider.allCases.filter(KeyRenewal.applies) == [.anthropic])
+    }
+
+    @Test func keyRejection() {
+        let body = Data(#"{"type":"error","error":{"type":"authentication_error","message":"invalid x-api-key"}}"#.utf8)
+        let e = KeyCheck.CheckError.http(401, KeyCheck.message(body))
+        #expect(e.isRejected && e.reason == "invalid" && e.errorDescription == "キーが使えません（401）：invalid x-api-key")
+        #expect(KeyCheck.CheckError.http(400, "API key not valid.").isRejected)
+        #expect(!KeyCheck.CheckError.http(500).isRejected && !KeyCheck.CheckError.http(400, "bad page").isRejected)
+        #expect(KeyCheck.message(Data("x".utf8)) == nil)
+    }
+
     @Test func keyCheckRequest() throws {
         let a = KeyCheck.request(.anthropic, key: "k")
         #expect(a.value(forHTTPHeaderField: "x-api-key") == "k" && a.value(forHTTPHeaderField: "Authorization") == nil)

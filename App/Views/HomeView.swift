@@ -39,7 +39,10 @@ struct HomeView: View {
 
             eyebrow("キー")
             ForEach(KeyCheck.Provider.allCases) { p in
-                row(p.label, model.hasKey[p] == true ? "保存済み" : "なし", last: p == KeyCheck.Provider.allCases.last) { editingKey = p }
+                if let n = keyNotice(p) { WNotice(n, symbol: "exclamationmark.triangle").padding(.bottom, WSpace.s).homeRow() }
+            }
+            ForEach(KeyCheck.Provider.allCases) { p in
+                row(p.label, keyLabel(p), detail: model.remainingDays(p).map { KeyRenewal.label(remaining: $0) }, last: p == KeyCheck.Provider.allCases.last) { editingKey = p }
             }
 
             eyebrow("設定")
@@ -69,7 +72,7 @@ struct HomeView: View {
         .scrollContentBackground(.hidden)
         .environment(\.defaultMinListRowHeight, 0)
         .background(WColor.paper)
-        .refreshable { SeriesLog.tap("refresh"); model.reload() }
+        .refreshable { SeriesLog.tap("refresh"); model.reload(); await model.checkKeys() }
         .sheet(item: $editingKey) { KeyEditor(model: model, provider: $0) }
         .sheet(isPresented: $editingLimit) { LimitEditor(model: model) }
         .sheet(item: $editingPrice) { PriceEditor(model: model, key: $0.isNew ? nil : $0.id) }
@@ -128,6 +131,22 @@ struct HomeView: View {
             .accessibilityLabel("単価を追加")
             .homeRow()
         }
+    }
+
+    private func keyLabel(_ p: KeyCheck.Provider) -> String {
+        guard model.hasKey[p] == true else { return "なし" }
+        switch model.keyState[p] {
+        case .ok: return "使えます"
+        case .rejected: return "使えません"
+        case .checking, .unreachable, nil: return "保存済み"
+        }
+    }
+
+    /// 使えないキーと、更新が近いキー
+    private func keyNotice(_ p: KeyCheck.Provider) -> String? {
+        if case .rejected(let m) = model.keyState[p] { return "\(p.label)：\(m)" }
+        if let n = model.remainingDays(p), n <= KeyRenewal.lifetimeDays - KeyRenewal.noticeDays { return "\(p.label)：キーの更新 \(KeyRenewal.label(remaining: n))" }
+        return nil
     }
 
     /// 大きなまとまりの見出し

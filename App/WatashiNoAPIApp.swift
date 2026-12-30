@@ -17,7 +17,10 @@ struct WatashiNoAPIApp: App {
                 .foregroundStyle(WColor.ink)
                 // ほかのアプリで使った分を、開くたびに読み直す
                 .onChange(of: phase, initial: true) { _, p in
-                    if p == .active { model.reload() }
+                    if p == .active {
+                        model.reload()
+                        Task { await model.checkKeys(); await model.scheduleRenewal() }
+                    }
                     if p == .active { SeriesLog.phase(active: true) } else if p == .background { SeriesLog.phase(active: false) }
                 }
                 .onAppear { SeriesLog.screen("home") }

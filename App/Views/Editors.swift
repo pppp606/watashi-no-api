@@ -87,7 +87,7 @@ struct KeyEditor: View {
             SeriesLog.event("key.test", ["provider": .tag(provider.rawValue), "result": "ok", "models": .int(n), "sec": .num(Date().timeIntervalSince(started))])
             message = "OK（\(n)モデル）"
         } catch {
-            SeriesLog.event("key.test", ["provider": .tag(provider.rawValue), "result": .tag(of: SeriesLog.kind(of: error)), "sec": .num(Date().timeIntervalSince(started))])
+            SeriesLog.event("key.test", ["provider": .tag(provider.rawValue), "result": .tag(of: SeriesLog.kind(of: error)), "reason": .tag(of: (error as? KeyCheck.CheckError)?.reason ?? "none"), "sec": .num(Date().timeIntervalSince(started))])
             message = error.localizedDescription
         }
     }
